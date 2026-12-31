@@ -38,6 +38,7 @@ class ClickerAccessibilityService : AccessibilityService() {
     private var paused = false
     private var startedAt = 0L
     private var endsAt = 0L
+    private var pauseStartedAt = 0L
     private var cps = 10
     private var targets: List<Pair<Float, Float>> = emptyList()
     private val prefs by lazy { getSharedPreferences("empire_clicker", Context.MODE_PRIVATE) }
@@ -147,8 +148,15 @@ class ClickerAccessibilityService : AccessibilityService() {
 
     private fun toggleRun() {
         if (!running) return
-        paused = !paused
-        if (paused) handler.removeCallbacks(tick) else scheduleTick(0L)
+        if (!paused) {
+            paused = true
+            pauseStartedAt = SystemClock.uptimeMillis()
+            handler.removeCallbacks(tick)
+        } else {
+            endsAt += SystemClock.uptimeMillis() - pauseStartedAt
+            paused = false
+            scheduleTick(0L)
+        }
         updateBubble()
     }
 
@@ -208,8 +216,10 @@ class ClickerAccessibilityService : AccessibilityService() {
         private val points = initial.toMutableList()
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private var dragging = -1
-        private var downX = 0f
         private var downY = 0f
+        private var startRawX = 0f
+        private var startRawY = 0f
+        private var moved = false
         private val density = resources.displayMetrics.density
 
         override fun onDraw(canvas: Canvas) {
@@ -243,28 +253,36 @@ class ClickerAccessibilityService : AccessibilityService() {
         override fun onTouchEvent(event: MotionEvent): Boolean {
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    downX = event.x; downY = event.y
-                    if (event.y < 120f * density && event.x > width - 150f * density) {
+                    downY = event.y
+                    startRawX = event.rawX; startRawY = event.rawY
+                    moved = false
+                    if (event.y < 120f && event.x > width - 150f) {
                         onDone(points); return true
                     }
                     dragging = points.indexOfFirst {
                         val dx = it.first - event.rawX; val dy = it.second - event.rawY
-                        dx * dx + dy * dy < (55f * density * 55f * density)
+                        dx * dx + dy * dy < (35f * density * 35f * density)
                     }
                     return true
                 }
                 MotionEvent.ACTION_MOVE -> {
                     if (dragging >= 0) {
-                        points[dragging] = Pair(event.rawX, event.rawY)
-                        invalidate()
+                        val dx = event.rawX - startRawX
+                        val dy = event.rawY - startRawY
+                        if (dx * dx + dy * dy > 12f * density * 12f * density) moved = true
+                        if (moved) {
+                            points[dragging] = Pair(event.rawX, event.rawY)
+                            invalidate()
+                        }
                     }
                     return true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (dragging < 0 && downY > 120f * density && points.size < 10) {
+                    if (dragging < 0 && downY > 120f && points.size < 10) {
                         points.add(Pair(event.rawX, event.rawY))
                     } else if (dragging >= 0) {
-                        points[dragging] = Pair(event.rawX, event.rawY)
+                        if (moved) points[dragging] = Pair(event.rawX, event.rawY)
+                        else if (event.eventTime - event.downTime >= 650L) points.removeAt(dragging)
                     }
                     dragging = -1
                     invalidate()
