@@ -11,6 +11,8 @@ This project lives in `empire-clicker/` so it does not change the existing Hisab
 - No root and no network permission. Gestures are dispatched by Android AccessibilityService.
 
 ## Build APK
+
+The build workflow runs from the repository root and can be triggered by pushing changes under this folder.
 Open GitHub Actions and run **Build Empire Clicker APK**, or push changes under this directory on the feature branch. Download the artifact `empire-clicker-debug-apk`; it contains `app-debug.apk`.
 
 ## Install and configure
