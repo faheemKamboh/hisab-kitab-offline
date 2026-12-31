@@ -60,7 +60,7 @@ class ClickerAccessibilityService : AccessibilityService() {
             addAction(ACTION_EDIT); addAction(ACTION_START); addAction(ACTION_TOGGLE); addAction(ACTION_STOP)
         }
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        else @Suppress("DEPRECATION") registerReceiver(receiver, filter)
+        else {\n            @Suppress("DEPRECATION")\n            registerReceiver(receiver, filter)\n        }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
