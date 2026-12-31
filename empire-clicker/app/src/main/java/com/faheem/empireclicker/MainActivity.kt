@@ -12,7 +12,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.RadioButton
-import android.widget.RadioGroup
+import android.widget.RadioGroup\nimport android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 
@@ -130,7 +130,7 @@ class MainActivity : Activity() {
             setTextColor(0xFF5C667A.toInt())
             setPadding(0, 18, 0, 0)
         })
-        setContentView(root)
+        setContentView(ScrollView(this).apply { addView(root) })
         refreshCount()
     }
 
